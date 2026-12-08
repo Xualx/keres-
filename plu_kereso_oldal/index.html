@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>PLU kereső</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#131c26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PLU kereső">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #131c26;
+    --panel: #1b2735;
+    --line: #2c3b4d;
+    --text: #eaf0f6;
+    --muted: #93a5b8;
+    --plu: #ffd569;
+    color-scheme: dark;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 96px); -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--bg);
+    z-index: 10;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 40px; }
+  header { padding: 14px 0 10px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.1px; }
+  .meta { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .searchbar {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    background: var(--bg);
+    padding: 6px 0 12px;
+  }
+  input[type="search"] {
+    width: 100%;
+    font: inherit;
+    font-size: 19px;
+    color: var(--text);
+    background: var(--panel);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="search"]::placeholder { color: var(--muted); }
+  input[type="search"]:focus-visible { border-color: var(--plu); }
+  .count { margin: 10px 2px 0; min-height: 1.35em; color: var(--muted); font-size: 14px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 2px;
+    border-bottom: 1px solid var(--line);
+  }
+  .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .plu {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--plu);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+  }
+  .note { margin: 28px 2px; color: var(--muted); }
+  .note strong { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PLU kereső</h1>
+    <p class="meta" id="meta"></p>
+  </header>
+  <div class="searchbar">
+    <input id="q" type="search" placeholder="Terméknév vagy PLU-szám"
+           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+           enterkeyhint="search" aria-label="Keresés">
+    <p class="count" id="count" aria-live="polite"></p>
+  </div>
+  <ul id="list"></ul>
+  <p class="note" id="note"></p>
+</div>
+<script>
+const DATA = [["800","Almás háromszög"],["987","Almás-fahéjas fánk"],["34","Avokádó"],["600","Baconos kenyérlángos"],["1","Banán"],["400","Banános szeletek étcsokoládéval"],["802","Belga csokis-meggyes párna"],["180","Bio Banán"],["191","Bio sütőtök"],["789","Bio uborka"],["121","Birsalma"],["604","Bolognai párna"],["550","Buci"],["567","Burgonyás vekni kovásszal"],["605","Börek spenóttal és sajttal"],["160","Cantaloupedinnye"],["258","Cherry fürtösparadicsom"],["989","Cookie monster fánk"],["389","Csemegekukorica"],["381","Csiperkegomba"],["805","Csokis croissant"],["992","Csokis fánk, csokiszórással"],["372","Csomós répa"],["543","Császárbuci"],["291","Cukkini"],["369","Cékla"],["37","Datolyaszilva db"],["810","Dubai stílusú croissant"],["811","Dupla csokis párna"],["523","Durum baguette, 150g"],["993","Epres fánk színes szórással"],["106","Evelina alma"],["814","Fahéjas csiga"],["817","Fahéjas tekercs"],["330","Fehér hagyma"],["204","Fejessaláta db"],["202","Fejessaláta gyökérrel"],["222","Fekete retek"],["340","Fokhagyma"],["528","Francia Baguette"],["250","Fürtösparadicsom"],["64","Gesztenye"],["10","Grapefruit piros"],["608","Gyros párna"],["54","Gyömbér"],["173","Görögdinnye"],["282","Halloween tök lédig"],["252","Hamburger paradicsom"],["236","Hazai kápia paprika"],["71","Hazai kék szilva"],["230","Hegyes erőspaprika"],["286","Hokkaido tök"],["63","Héjas dió"],["72","Japán szilva"],["221","Jégcsapretek"],["207","Jégsaláta"],["821","Kakaós csiga"],["234","Kaliforniai paprika"],["308","Karfiol"],["40","Kivi"],["610","Kolbászos tekercs"],["405","Konafetto Bianco tejkrémmel töltött ostyarúd"],["270","Kovászolni való uborka"],["570","Kovászos búzakenyér"],["571","Kovászos cipó"],["587","Kovászos durum vekni"],["84","Kékszőlő"],["275","Kígyóuborka"],["305","Kínai Kel"],["142","Körte Conference lédig"],["147","Körte Lucas lédig"],["153","Körte piros"],["149","Körte Viloms lédig"],["576","Lepénykenyér, 100g"],["577","Light kocka"],["208","Lollo bionda saláta gyökérrel"],["81","Magnélküli fehérszőlő"],["174","Magszegény görögdinnye"],["547","Magvas császárbuci teljes kiőrlésű"],["351","Magyar piros újburgonya lédig"],["12","Mandarin"],["46","Mangó"],["579","Mediterrán ciabatta fehér"],["578","Mediterrán ciabatta olívás"],["615","Medvesajtos párna"],["827","Meggyes-mákos rétes"],["408","Milky Splash Tejkrémmel töltött karamella"],["831","Mogyorókrémes croissant"],["997","Mogyorós töltött fánk"],["212","Multicolor saláta"],["284","Muskotályos sütőtök"],["824","Mákos búrkifli"],["254","Málna paradicsom"],["210","Mángold db"],["171","Mézdinnye"],["7","Nagy méretű citrom"],["20","Narancs"],["504","Nosztalgia kifli sajttal"],["512","Nosztalgia kifli teljes kiőrlésű"],["580","Nosztalgia vekni kovásszal"],["510","Olívás stangli, 80g"],["293","Padlizsán"],["306","Pak Choi db"],["290","Patisszon"],["374","Petrezselyemgyökér"],["350","Piros burgonya lédig"],["31","Piros pomelo db"],["3438","Pirosalma Ambrosia"],["103","Pirosalma Braeburn"],["4196","Pirosalma Crimson snow"],["107","Pirosalma Fuji"],["108","Pirosalma Gala"],["110","Pirosalma idared"],["111","Pirosalma jonagold"],["114","Pirosalma red chief"],["118","Pirosalma ömlesztett"],["82","Pirosszőlő"],["621","Pizzás csiga"],["623","Pizzás-sonkás háromszög"],["624","Pogácsa sajttal"],["30","Pomelo"],["233","Pritamin paprika"],["505","Pur Pur stangli teljes kiőrlésű"],["337","Póréhagyma"],["220","Retek csomós"],["399","Rettertüte"],["401","Roshen Candy Nut Karamellás és földimogyorós édesség"],["407","Roshen Korivka karamell"],["562","Régi idők roppanós kenyere"],["214","Római saláta db"],["626","Sajtkrémes zöldfűszeres tekercs"],["654","Sajtos perec"],["507","Sajtos snack rúd"],["629","Sajtos-sonkás croissant"],["92","Saturn barack"],["359","Serpenyős burgonya"],["631","Sertésvirslis párna"],["582","Sokmagvas cipó"],["633","Sonkás-goudás buci"],["357","Sárga burgonya lédig"],["839","Sárgabarackos-túrós párna"],["371","Sárgarépa"],["283","Sütőtök"],["238","TV paprika"],["999","Töltött fánk"],["843","Túrós táska"],["844","Túrós-csokis párna"],["846","Vajas fonott kalács, 250g"],["223","Vajretek"],["926","Vaníliás batyu étcsokoládépehellyel"],["409","Vegyes zselés bonbon"],["638","Virslis croissant"],["320","Vöröshagyma"],["302","Vöröskáposzta"],["402","Wawel Fresh&Fruity savanyú zselés"],["403","Wawel Fresh&Fruity zselés cukor"],["364","Zeller"],["365","Zeller zölddel"],["132","Zöld alma kg Granny Smith"],["130","Zöldalma golden"],["361","Édesburgonya"],["256","Ökörszív paradicsom"],["332","Újhagyma csomós"]];
+const BUILT = "2026. 12. 08.";
+const LIMIT = 60;
+
+function norm(s) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+          .replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+const items = DATA.map(([plu, name]) => ({ plu, name, key: norm(name) }));
+const $q = document.getElementById("q");
+const $list = document.getElementById("list");
+const $count = document.getElementById("count");
+const $note = document.getElementById("note");
+document.getElementById("meta").textContent =
+  items.length + " termék, frissítve: " + BUILT;
+
+function score(it, nq, tokens, numeric) {
+  if (it.key === nq) return 0;
+  if (numeric && it.plu.startsWith(nq)) return 1;
+  if (it.key.startsWith(nq)) return 1;
+  if (it.key.includes(" " + nq)) return 2;
+  if (tokens.every(t => it.key.startsWith(t) || it.key.includes(" " + t))) return 3;
+  if (tokens.every(t => it.key.includes(t))) return 4;
+  return -1;
+}
+
+function render() {
+  const raw = $q.value;
+  const nq = norm(raw);
+  $list.replaceChildren();
+  $note.replaceChildren();
+
+  if (!nq) {
+    $count.textContent = "";
+    const p = document.createElement("span");
+    p.innerHTML = "Kezdj el gépelni egy <strong>terméknevet</strong>, vagy írj be egy <strong>PLU-számot</strong>. Az ékezetek nem számítanak.";
+    $note.appendChild(p);
+    return;
+  }
+
+  const tokens = nq.split(" ");
+  const numeric = /^\d+$/.test(nq);
+  const hits = [];
+  for (const it of items) {
+    const s = score(it, nq, tokens, numeric);
+    if (s >= 0) hits.push([s, it]);
+  }
+  hits.sort((a, b) => a[0] - b[0]);   // a névsor a rendezett adatból megmarad
+
+  if (!hits.length) {
+    $count.textContent = "Nincs találat";
+    $note.textContent = "Nincs találat erre: „" + raw.trim() + "”. Próbáld rövidebben vagy más szóval.";
+    return;
+  }
+
+  const shown = hits.slice(0, LIMIT);
+  const frag = document.createDocumentFragment();
+  for (const [, it] of shown) {
+    const li = document.createElement("li");
+    const n = document.createElement("span");
+    n.className = "name";
+    n.textContent = it.name;
+    const p = document.createElement("span");
+    p.className = "plu";
+    p.textContent = it.plu;
+    li.append(n, p);
+    frag.appendChild(li);
+  }
+  $list.appendChild(frag);
+  $count.textContent = hits.length > LIMIT
+    ? hits.length + " találat, az első " + LIMIT + " látszik. Írj még egy szót a szűkítéshez."
+    : hits.length + " találat";
+}
+
+$q.addEventListener("input", render);
+$q.addEventListener("keydown", e => { if (e.key === "Enter") $q.blur(); });
+render();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
