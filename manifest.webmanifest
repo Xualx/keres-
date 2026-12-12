@@ -1,6 +1,6 @@
 {
-  "name": "PLU kereső",
-  "short_name": "PLU",
+  "name": "PLU/EAN kereső – Zoltan Labs",
+  "short_name": "PLU/EAN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
