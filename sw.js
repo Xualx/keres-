@@ -1,5 +1,5 @@
 // Offline működés: a legutóbb megnyitott oldal internet nélkül is elérhető.
-const CACHE = "plu-kereso-20261213204154";
+const CACHE = "plu-kereso-20261215104724";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
